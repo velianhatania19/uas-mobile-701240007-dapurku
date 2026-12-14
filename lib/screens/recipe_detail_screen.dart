@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/recipe_model.dart';
 import '../providers/recipe_provider.dart';
+import '../widgets/recipe_image.dart';
 import 'recipe_form_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
@@ -154,129 +155,165 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            _currentRecipe.title,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              Chip(
-                avatar: const Icon(Icons.category, size: 16),
-                label: Text(_currentRecipe.category),
-              ),
-              Chip(
-                avatar: const Icon(Icons.schedule, size: 16),
-                label: Text('${_currentRecipe.prepTime} menit'),
-              ),
-              Chip(
-                avatar: const Icon(Icons.calendar_today, size: 16),
-                label: Text('Dibuat: ${_currentRecipe.createdAt}'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Card(
-            color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Penyesuaian Porsi',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
+              if (_currentRecipe.imagePath != null &&
+                  _currentRecipe.imagePath!.isNotEmpty) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: SizedBox(
+                    height: 210,
+                    width: double.infinity,
+                    child: RecipeImage(
+                      imagePath: _currentRecipe.imagePath!,
+                      fallbackBuilder: () => Container(
+                        color: const Color(0xFFFFEFE3),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.restaurant_menu_rounded,
+                          size: 48,
+                          color: Color(0xFFD96B27),
                         ),
                       ),
-                      Text(
-                        'Bawaan resep: ${_currentRecipe.servings} porsi',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
+                    ),
                   ),
-                  Row(
-                    children: [
-                      IconButton.filledTonal(
-                        onPressed: _targetServings > 1
-                            ? () => setState(() => _targetServings--)
-                            : null,
-                        icon: const Icon(Icons.remove),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          '$_targetServings porsi',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                      IconButton.filledTonal(
-                        onPressed: () => setState(() => _targetServings++),
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text(
+                _currentRecipe.title,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Chip(
+                    avatar: const Icon(Icons.category, size: 16),
+                    label: Text(_currentRecipe.category),
+                  ),
+                  Chip(
+                    avatar: const Icon(Icons.schedule, size: 16),
+                    label: Text('${_currentRecipe.prepTime} menit'),
+                  ),
+                  Chip(
+                    avatar: const Icon(Icons.calendar_today, size: 16),
+                    label: Text('Dibuat: ${_currentRecipe.createdAt}'),
                   ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Bahan-bahan',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colorScheme.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Text(
-                _scaleIngredients(_currentRecipe.ingredients),
-                style: const TextStyle(fontSize: 15, height: 1.5),
+              const SizedBox(height: 18),
+              Card(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Penyesuaian Porsi',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            Text(
+                              'Bawaan resep: ${_currentRecipe.servings} porsi',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton.filledTonal(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _targetServings > 1
+                                ? () => setState(() => _targetServings--)
+                                : null,
+                            icon: const Icon(Icons.remove, size: 18),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Text(
+                              '$_targetServings porsi',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ),
+                          IconButton.filledTonal(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() => _targetServings++),
+                            icon: const Icon(Icons.add, size: 18),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Langkah Memasak',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colorScheme.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Text(
-                _currentRecipe.steps,
-                style: const TextStyle(fontSize: 15, height: 1.6),
+              const SizedBox(height: 20),
+              const Text(
+                'Bahan-bahan',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-            ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: colorScheme.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    _scaleIngredients(_currentRecipe.ingredients),
+                    style: const TextStyle(fontSize: 15, height: 1.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Langkah Memasak',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: colorScheme.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    _currentRecipe.steps,
+                    style: const TextStyle(fontSize: 15, height: 1.6),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ class RecipeModel {
   final String steps;
   final bool isFavorite;
   final String createdAt;
+  final String? imagePath;
 
   RecipeModel({
     this.id,
@@ -19,6 +20,7 @@ class RecipeModel {
     required this.steps,
     this.isFavorite = false,
     required this.createdAt,
+    this.imagePath,
   });
 
   // Mengubah objek RecipeModel menjadi Map untuk disimpan ke SQLite
@@ -33,6 +35,7 @@ class RecipeModel {
       'steps': steps,
       'is_favorite': isFavorite ? 1 : 0,
       'created_at': createdAt,
+      'image_path': imagePath,
     };
   }
 
@@ -48,6 +51,7 @@ class RecipeModel {
       steps: map['steps'] as String,
       isFavorite: (map['is_favorite'] as int) == 1,
       createdAt: map['created_at'] as String,
+      imagePath: map['image_path'] as String?,
     );
   }
 
@@ -62,6 +66,8 @@ class RecipeModel {
     String? steps,
     bool? isFavorite,
     String? createdAt,
+    String? imagePath,
+    bool clearImagePath = false,
   }) {
     return RecipeModel(
       id: id ?? this.id,
@@ -73,6 +79,7 @@ class RecipeModel {
       steps: steps ?? this.steps,
       isFavorite: isFavorite ?? this.isFavorite,
       createdAt: createdAt ?? this.createdAt,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
     );
   }
 }

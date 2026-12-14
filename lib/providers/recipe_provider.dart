@@ -18,12 +18,13 @@ class RecipeProvider extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   String get selectedCategory => _selectedCategory;
 
-  // Daftar resep tersaring berdasarkan pencarian & kategori/favorit
+  // Daftar resep tersaring berdasarkan pencarian & kategori/favorit/cepat saji
   List<RecipeModel> get filteredRecipes {
     return _recipes.where((recipe) {
       final matchesCategory =
           _selectedCategory == 'Semua' ||
           (_selectedCategory == 'Favorit' && recipe.isFavorite) ||
+          (_selectedCategory == 'Cepat' && recipe.prepTime <= 20) ||
           recipe.category == _selectedCategory;
       final query = _searchQuery.toLowerCase().trim();
       final matchesSearch =
@@ -37,6 +38,18 @@ class RecipeProvider extends ChangeNotifier {
   // Daftar khusus resep favorit
   List<RecipeModel> get favoriteRecipes =>
       _recipes.where((recipe) => recipe.isFavorite).toList();
+
+  // Daftar resep cepat (<= 20 menit)
+  List<RecipeModel> get quickRecipes =>
+      _recipes.where((recipe) => recipe.prepTime <= 20).toList();
+
+  // Daftar menu pilihan untuk carousel inspirasi di dasbor awal
+  List<RecipeModel> get featuredRecipes {
+    if (_recipes.isEmpty) return [];
+    final favs = _recipes.where((r) => r.isFavorite).toList();
+    final others = _recipes.where((r) => !r.isFavorite).toList();
+    return [...favs, ...others].take(5).toList();
+  }
 
   // READ: Muat semua data resep dari SQLite
   Future<void> loadRecipes() async {
@@ -80,10 +93,25 @@ class RecipeProvider extends ChangeNotifier {
     }
   }
 
-  // UPDATE Favorit: Tandai / hapus favorit
+  // UPDATE Favorit: Tandai / hapus favorit secara responsif tanpa flicker loading
   Future<void> toggleFavorite(RecipeModel recipe) async {
     final updated = recipe.copyWith(isFavorite: !recipe.isFavorite);
-    await updateRecipe(updated);
+    final index = _recipes.indexWhere((item) => item.id == recipe.id);
+
+    if (index != -1) {
+      _recipes[index] = updated;
+      notifyListeners();
+    }
+
+    try {
+      await _dbHelper.updateRecipe(updated);
+    } catch (e) {
+      if (index != -1) {
+        _recipes[index] = recipe;
+      }
+      _errorMessage = 'Gagal memperbarui status favorit: $e';
+      notifyListeners();
+    }
   }
 
   // DELETE: Hapus resep

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/recipe_model.dart';
 import '../providers/recipe_provider.dart';
+import '../widgets/recipe_image.dart';
 
 class RecipeFormScreen extends StatefulWidget {
   final RecipeModel? existingRecipe;
@@ -32,7 +34,9 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
   ];
 
   late String _selectedCategory;
+  String? _imagePath;
   bool _isSaving = false;
+  final ImagePicker _imagePicker = ImagePicker();
 
   bool get _isEditing => widget.existingRecipe != null;
 
@@ -52,6 +56,30 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     );
     _stepsController = TextEditingController(text: recipe?.steps ?? '');
     _selectedCategory = recipe?.category ?? _categories.first;
+    _imagePath = recipe?.imagePath;
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 82,
+        maxWidth: 1200,
+      );
+      if (picked == null) return;
+
+      final savedPath = await persistRecipeImage(picked);
+      if (!mounted) return;
+      setState(() => _imagePath = savedPath);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tidak dapat mengakses kamera/galeri: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -82,6 +110,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
       steps: _stepsController.text.trim(),
       isFavorite: widget.existingRecipe?.isFavorite ?? false,
       createdAt: widget.existingRecipe?.createdAt ?? now,
+      imagePath: _imagePath,
     );
 
     final success = _isEditing
@@ -120,155 +149,278 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Resep' : 'Tambah Resep Baru'),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Nama Masakan / Resep',
-                hintText: 'Contoh: Nasi Goreng Kampung Spesial',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.fastfood_outlined),
-              ),
-              textCapitalization: TextCapitalization.words,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nama resep wajib diisi';
-                }
-                if (value.trim().length < 3) {
-                  return 'Nama resep minimal 3 karakter';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedCategory,
-              decoration: const InputDecoration(
-                labelText: 'Kategori',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.category_outlined),
-              ),
-              items: _categories
-                  .map((cat) => DropdownMenuItem(value: cat, child: Text(cat)))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _selectedCategory = value);
-                }
-              },
-            ),
-            const SizedBox(height: 16),
-            Row(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
               children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _prepTimeController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Waktu (menit)',
-                      hintText: '20',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.timer_outlined),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Wajib diisi';
-                      }
-                      final numVal = int.tryParse(value.trim());
-                      if (numVal == null || numVal <= 0) {
-                        return 'Harus > 0';
-                      }
-                      return null;
-                    },
+                _buildPhotoSection(),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Masakan / Resep',
+                    hintText: 'Contoh: Nasi Goreng Kampung Spesial',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.fastfood_outlined),
                   ),
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama resep wajib diisi';
+                    }
+                    if (value.trim().length < 3) {
+                      return 'Nama resep minimal 3 karakter';
+                    }
+                    return null;
+                  },
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _servingsController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Jumlah Porsi',
-                      hintText: '2',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.restaurant_outlined),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedCategory,
+                  decoration: const InputDecoration(
+                    labelText: 'Kategori',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.category_outlined),
+                  ),
+                  items: _categories
+                      .map(
+                        (cat) => DropdownMenuItem(value: cat, child: Text(cat)),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedCategory = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _prepTimeController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Waktu (menit)',
+                          hintText: '20',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.timer_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Wajib diisi';
+                          }
+                          final numVal = int.tryParse(value.trim());
+                          if (numVal == null || numVal <= 0) {
+                            return 'Harus > 0';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Wajib diisi';
-                      }
-                      final numVal = int.tryParse(value.trim());
-                      if (numVal == null || numVal <= 0) {
-                        return 'Harus > 0';
-                      }
-                      return null;
-                    },
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _servingsController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Jumlah Porsi',
+                          hintText: '2',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.restaurant_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Wajib diisi';
+                          }
+                          final numVal = int.tryParse(value.trim());
+                          if (numVal == null || numVal <= 0) {
+                            return 'Harus > 0';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _ingredientsController,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    labelText: 'Daftar Bahan-bahan',
+                    hintText: 'Tulis satu bahan per baris, misal:\n- 2 piring nasi putih\n- 2 siung bawang putih',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Daftar bahan tidak boleh kosong';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _stepsController,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    labelText: 'Langkah Memasak',
+                    hintText: 'Tulis urutan cara memasak secara bertahap...',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Langkah memasak wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _isSaving ? null : _saveForm,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.save_rounded),
+                  label: Text(_isEditing ? 'Simpan Perubahan' : 'Simpan Resep'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _ingredientsController,
-              maxLines: 5,
-              decoration: const InputDecoration(
-                labelText: 'Daftar Bahan-bahan',
-                hintText: 'Tulis satu bahan per baris, misal:\n- 2 piring nasi putih\n- 2 siung bawang putih',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoSection() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEAD9CA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.photo_camera_outlined,
+                size: 18,
+                color: Color(0xFFD96B27),
               ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Daftar bahan tidak boleh kosong';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _stepsController,
-              maxLines: 6,
-              decoration: const InputDecoration(
-                labelText: 'Langkah Memasak',
-                hintText: 'Tulis urutan cara memasak secara bertahap...',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Foto Hasil Masakan (Opsional)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2D1E17),
+                  ),
+                ),
               ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Langkah memasak wajib diisi';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _isSaving ? null : _saveForm,
-              icon: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.save_rounded),
-              label: Text(_isEditing ? 'Simpan Perubahan' : 'Simpan Resep'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              if (_imagePath != null)
+                TextButton.icon(
+                  onPressed: () => setState(() => _imagePath = null),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.delete_outline, size: 16),
+                  label: const Text('Hapus'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_imagePath != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 170,
+                width: double.infinity,
+                child: RecipeImage(
+                  imagePath: _imagePath!,
+                  fallbackBuilder: () => Container(
+                    color: const Color(0xFFFFEFE3),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.broken_image_outlined,
+                      size: 40,
+                      color: Color(0xFFD96B27),
+                    ),
+                  ),
                 ),
               ),
             ),
+            const SizedBox(height: 10),
+          ] else ...[
+            Container(
+              height: 96,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7F0),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF2DFCE)),
+              ),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_a_photo_outlined,
+                    size: 28,
+                    color: Color(0xFFD96B27),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Ambil foto masakan dengan kamera atau pilih galeri',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF78675F)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
           ],
-        ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickImage(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                  label: const Text('Kamera'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickImage(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_rounded, size: 18),
+                  label: const Text('Galeri'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
