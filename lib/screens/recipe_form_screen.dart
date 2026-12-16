@@ -375,28 +375,39 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
             ),
             const SizedBox(height: 10),
           ] else ...[
-            Container(
-              height: 96,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7F0),
+            Material(
+              color: const Color(0xFFFFF7F0),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF2DFCE)),
-              ),
-              child: const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_a_photo_outlined,
-                    size: 28,
-                    color: Color(0xFFD96B27),
+                onTap: () => _pickImage(ImageSource.camera),
+                child: Container(
+                  height: 96,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFF2DFCE)),
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Ambil foto masakan dengan kamera atau pilih galeri',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF78675F)),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_a_photo_outlined,
+                        size: 28,
+                        color: Color(0xFFD96B27),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Ketuk di sini untuk membuka kamera',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFB5541B),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 10),

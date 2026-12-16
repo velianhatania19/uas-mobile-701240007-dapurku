@@ -47,19 +47,53 @@ void main() {
   });
 
   group('Widget tests', () {
-    testWidgets('DapurKuApp menampilkan shell utama dan aksi navigasi', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(const DapurKuApp());
-      await tester.pump();
+    testWidgets(
+      'DapurKuApp menampilkan NavigationBar 4 halaman dan aksi navigasi',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(const DapurKuApp());
+        await tester.pump();
 
-      expect(find.text('DapurKu'), findsOneWidget);
-      expect(find.text('Mau masak spesial apa hari ini?'), findsOneWidget);
-      expect(find.text('Tambah Resep'), findsOneWidget);
-      expect(find.byIcon(Icons.bar_chart_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.favorite_outline_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
-    });
+        expect(find.text('DapurKu'), findsOneWidget);
+        expect(find.text('Mau masak spesial apa hari ini?'), findsOneWidget);
+        expect(find.text('Tambah Resep'), findsOneWidget);
+        final navBar = find.byType(NavigationBar);
+        expect(navBar, findsOneWidget);
+        expect(
+          find.descendant(of: navBar, matching: find.text('Beranda')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Favorit')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Grafik')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Tentang')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Favorit')),
+        );
+        await tester.pump();
+        expect(find.text('Resep Favorit'), findsOneWidget);
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Grafik')),
+        );
+        await tester.pump();
+        expect(find.text('Ringkasan & Grafik Resep'), findsOneWidget);
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Tentang')),
+        );
+        await tester.pump();
+        expect(find.text('Tentang DapurKu'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'RecipeCard menampilkan info resep, angka takaran utuh, dan tombol favorit',

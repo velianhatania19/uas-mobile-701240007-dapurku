@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
 class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
+  final bool isTab;
+
+  const AboutScreen({super.key, this.isTab = false});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tentang DapurKu')),
+      appBar: AppBar(
+        automaticallyImplyLeading: !isTab,
+        title: const Text('Tentang DapurKu'),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),

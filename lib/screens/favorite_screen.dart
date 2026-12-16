@@ -6,12 +6,17 @@ import '../widgets/recipe_card.dart';
 import 'recipe_detail_screen.dart';
 
 class FavoriteScreen extends StatelessWidget {
-  const FavoriteScreen({super.key});
+  final bool isTab;
+
+  const FavoriteScreen({super.key, this.isTab = false});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Resep Favorit')),
+      appBar: AppBar(
+        automaticallyImplyLeading: !isTab,
+        title: const Text('Resep Favorit'),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),

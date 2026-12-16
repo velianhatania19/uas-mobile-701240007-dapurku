@@ -7,14 +7,13 @@ import 'package:provider/provider.dart';
 import '../models/recipe_model.dart';
 import '../providers/recipe_provider.dart';
 import '../widgets/recipe_card.dart';
-import 'about_screen.dart';
-import 'favorite_screen.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_form_screen.dart';
-import 'stats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool isTab;
+
+  const HomeScreen({super.key, this.isTab = false});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -93,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFFFFBF7),
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.isTab,
         backgroundColor: const Color(0xFFFFFBF7),
         surfaceTintColor: Colors.transparent,
         titleSpacing: 16,
@@ -154,65 +154,27 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           Consumer<RecipeProvider>(
-            builder: (context, provider, _) => IconButton(
-              onPressed: () => _openRandomRecipe(provider),
-              tooltip: 'Inspirasi Menu Acak',
-              icon: const Icon(
-                Icons.auto_awesome_rounded,
-                color: Color(0xFFD96B27),
+            builder: (context, provider, _) => Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.tonalIcon(
+                onPressed: () => _openRandomRecipe(provider),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFEFE3),
+                  foregroundColor: const Color(0xFFB5541B),
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                label: const Text(
+                  'Acak Menu',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const StatsScreen()),
-              );
-            },
-            tooltip: 'Grafik Ringkasan',
-            icon: const Icon(Icons.bar_chart_rounded, color: Color(0xFF6B4E3D)),
-          ),
-          Consumer<RecipeProvider>(
-            builder: (context, provider, _) {
-              final favCount = provider.favoriteRecipes.length;
-              return IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const FavoriteScreen()),
-                  );
-                },
-                tooltip: 'Resep Favorit',
-                icon: Badge(
-                  isLabelVisible: favCount > 0,
-                  backgroundColor: const Color(0xFFE53935),
-                  label: Text(
-                    '$favCount',
-                    style: const TextStyle(fontSize: 10),
-                  ),
-                  child: const Icon(
-                    Icons.favorite_outline_rounded,
-                    color: Color(0xFF6B4E3D),
-                  ),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AboutScreen()),
-              );
-            },
-            tooltip: 'Tentang Aplikasi',
-            icon: const Icon(
-              Icons.info_outline_rounded,
-              color: Color(0xFF6B4E3D),
-            ),
-          ),
-          const SizedBox(width: 4),
         ],
       ),
       body: Center(
