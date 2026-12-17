@@ -45,84 +45,90 @@ class StatsScreen extends StatelessWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: const Color(0xFFFFFBF7),
       builder: (sheetCtx) {
+        final maxHeight = MediaQuery.of(sheetCtx).size.height * 0.72;
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$title (${items.length} resep)',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF2D1E17),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$title (${items.length} resep)',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2D1E17),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                if (items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(
-                      child: Text(
-                        'Belum ada resep di rentang durasi ini.',
-                        style: TextStyle(color: Color(0xFF78675F)),
+                  const SizedBox(height: 10),
+                  if (items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: Text(
+                          'Belum ada resep di rentang durasi ini.',
+                          style: TextStyle(color: Color(0xFF78675F)),
+                        ),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (_, index) {
+                          final recipe = items[index];
+                          final style = RecipeCategoryStyle.of(recipe.category);
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            leading: CircleAvatar(
+                              backgroundColor: style.badgeBgColor,
+                              child: Icon(
+                                style.icon,
+                                size: 18,
+                                color: style.badgeTextColor,
+                              ),
+                            ),
+                            title: Text(
+                              recipe.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${recipe.category} • ${recipe.prepTime} mnt',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RecipeDetailScreen(recipe: recipe),
+                                ),
+                              );
+                            },
+                          );
+                        },
                       ),
                     ),
-                  )
-                else
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 340),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (_, index) {
-                        final recipe = items[index];
-                        final style = RecipeCategoryStyle.of(recipe.category);
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: style.badgeBgColor,
-                            child: Icon(
-                              style.icon,
-                              size: 18,
-                              color: style.badgeTextColor,
-                            ),
-                          ),
-                          title: Text(
-                            recipe.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(
-                            '${recipe.category} • ${recipe.prepTime} mnt',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    RecipeDetailScreen(recipe: recipe),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -137,99 +143,103 @@ class StatsScreen extends StatelessWidget {
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: const Color(0xFFFFFBF7),
       builder: (sheetCtx) {
+        final maxHeight = MediaQuery.of(sheetCtx).size.height * 0.72;
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Foto Resep dengan Kamera',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF2D1E17),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Buat resep baru atau pilih resep yang sudah ada untuk ditambahkan foto masakannya.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF78675F)),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFD96B27),
-                    minimumSize: const Size(double.infinity, 46),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(sheetCtx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RecipeFormScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.add_a_photo_rounded),
-                  label: const Text('Tambah Resep Baru + Foto'),
-                ),
-                if (withoutPhoto.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   const Text(
-                    'Atau tambahkan foto ke resep yang ada:',
+                    'Foto Resep dengan Kamera',
                     style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF4A372E),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2D1E17),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 220),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: withoutPhoto.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (_, index) {
-                        final recipe = withoutPhoto[index];
-                        return ListTile(
-                          dense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                          ),
-                          leading: const Icon(
-                            Icons.camera_alt_outlined,
-                            color: Color(0xFFD96B27),
-                            size: 20,
-                          ),
-                          title: Text(
-                            recipe.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(recipe.category),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    RecipeFormScreen(existingRecipe: recipe),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
+                  const Text(
+                    'Buat resep baru atau pilih resep yang sudah ada untuk ditambahkan foto masakannya.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF78675F)),
                   ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD96B27),
+                      minimumSize: const Size(double.infinity, 46),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(sheetCtx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RecipeFormScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.add_a_photo_rounded),
+                    label: const Text('Tambah Resep Baru + Foto'),
+                  ),
+                  if (withoutPhoto.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Atau tambahkan foto ke resep yang ada:',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF4A372E),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: withoutPhoto.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (_, index) {
+                          final recipe = withoutPhoto[index];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                            ),
+                            leading: const Icon(
+                              Icons.camera_alt_outlined,
+                              color: Color(0xFFD96B27),
+                              size: 20,
+                            ),
+                            title: Text(
+                              recipe.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(recipe.category),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RecipeFormScreen(existingRecipe: recipe),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );
